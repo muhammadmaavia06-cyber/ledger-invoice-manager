@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ledger — Client &amp; Invoice Manager (Laravel demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1115; --panel:#151922; --panel-2:#1b2029; --line:#252b36;
+    --text:#e7ebf2; --muted:#8b93a3; --accent:#4f8cff; --accent-2:#7c5cff;
+    --green:#2fbf71; --amber:#f0b429; --red:#ef5b5b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+
+  /* ---------- login ---------- */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(1000px 600px at 70% -10%, rgba(79,140,255,.18), transparent 60%),
+               radial-gradient(700px 500px at 10% 110%, rgba(124,92,255,.14), transparent 60%);}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;width:100%;max-width:400px}
+  .brand{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-weight:700;font-size:15px}
+  .brand b{font-size:16px;letter-spacing:-.01em}
+  label{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--text);font-size:14px;outline:none}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+  .btn{width:100%;margin-top:18px;padding:12px;border:0;border-radius:10px;font-weight:600;font-size:14px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff}
+  .btn:hover{filter:brightness(1.06)}
+  .hint{margin-top:14px;font-size:12px;color:var(--muted);text-align:center;line-height:1.6}
+  .hint code{background:var(--panel-2);padding:2px 6px;border-radius:6px;color:#cfd6e4}
+
+  /* ---------- app shell ---------- */
+  #app{display:none;min-height:100vh;grid-template-columns:232px 1fr}
+  aside{background:var(--panel);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+  .nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:var(--muted);font-weight:500}
+  .nav:hover{background:var(--panel-2);color:var(--text)}
+  .nav.active{background:rgba(79,140,255,.12);color:#cfe0ff}
+  .nav svg{width:16px;height:16px;opacity:.9}
+  .side-foot{margin-top:auto;font-size:11px;color:var(--muted);line-height:1.6;padding:10px 12px}
+  main{padding:26px 30px 60px;max-width:1120px}
+  header.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;gap:16px}
+  h1{font-size:21px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .user{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+  .avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;color:#fff;font-weight:600;font-size:12px}
+  .link-btn{background:none;border:0;color:var(--muted);font-size:12.5px}
+  .link-btn:hover{color:var(--text)}
+
+  /* ---------- content ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:16px}
+  .stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .stat .v{font-size:21px;font-weight:650;margin-top:8px;letter-spacing:-.02em}
+  .stat .d{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;padding:15px 18px;border-bottom:1px solid var(--line)}
+  .panel-head b{font-size:13.5px}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    padding:11px 18px;border-bottom:1px solid var(--line);font-weight:600}
+  td{padding:13px 18px;border-bottom:1px solid var(--line);font-size:13px}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600}
+  .b-paid{background:rgba(47,191,113,.14);color:#63d99a}
+  .b-due{background:rgba(240,180,41,.14);color:#f2c45c}
+  .b-late{background:rgba(239,91,91,.14);color:#f08a8a}
+  .pill{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:12.5px;color:var(--muted)}
+  .primary{padding:9px 14px;border:0;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;font-weight:600;font-size:12.5px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .empty{padding:34px 18px;text-align:center;color:var(--muted);font-size:13px}
+  .line-items{display:grid;grid-template-columns:2.2fr .7fr 1fr auto;gap:10px;align-items:center;margin-bottom:10px}
+  .total{display:flex;justify-content:flex-end;gap:24px;padding:14px 0 0;font-size:13px;color:var(--muted)}
+  .total b{color:var(--text);font-size:15px}
+  .footnote{margin-top:26px;font-size:11.5px;color:var(--muted);line-height:1.7}
+  @media (max-width:900px){
+    #app{grid-template-columns:1fr}
+    aside{flex-direction:row;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px}
+    .side-foot{display:none}
+    .stats{grid-template-columns:1fr 1fr}
+    main{padding:18px 16px 50px}
+    .row{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="card" id="loginForm">
+    <div class="brand"><div class="logo">L</div><b>Ledger</b></div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.6">Client &amp; invoice manager built with Laravel, MySQL and Blade.</div>
+    <label for="email">Email</label>
+    <input id="email" type="email" value="admin@ledger.test" autocomplete="username" />
+    <label for="pass">Password</label>
+    <input id="pass" type="password" value="password" autocomplete="current-password" />
+    <button class="btn" type="submit">Sign in</button>
+    <div class="hint">Demo credentials are pre-filled: <code>admin@ledger.test</code> / <code>password</code></div>
+  </form>
+</section>
+
+<div id="app">
+  <aside>
+    <div class="brand"><div class="logo">L</div><b>Ledger</b></div>
+    <a class="nav active" data-view="dashboard" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+      Dashboard</a>
+    <a class="nav" data-view="invoices" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+      Invoices</a>
+    <a class="nav" data-view="clients" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      Clients</a>
+    <div class="side-foot">Laravel 11 · MySQL · Blade · Sanctum API<br><span id="sideUser"></span></div>
+  </aside>
+
+  <main>
+    <header class="top">
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="sub" id="pageSub">Overview of invoices, revenue and outstanding balances</div>
+      </div>
+      <div class="user">
+        <span>admin@ledger.test</span>
+        <div class="avatar">MM</div>
+        <button class="link-btn" id="logout">Sign out</button>
+      </div>
+    </header>
+    <div id="view"></div>
+    <div class="footnote">UI preview of the Laravel application. Data lives in your browser for this demo; in the real app it comes from MySQL through Eloquent models.</div>
+  </main>
+</div>
+
+<script>
+const money = n => "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const today = new Date("2026-12-04T00:00:00");
+
+const seed = () => ({
+  clients: [
+    {id:1, name:"Nimbus Studio", email:"hello@nimbus.studio", company:"Nimbus Studio", phone:"+92 300 1112233"},
+    {id:2, name:"Orbit Interiors", email:"accounts@orbitint.ae", company:"Orbit Interiors LLC", phone:"+971 50 7741122"},
+    {id:3, name:"Falcon Logistics", email:"finance@falconlog.com", company:"Falcon Logistics", phone:"+92 321 4455667"},
+    {id:4, name:"Halcyon Dental", email:"admin@halcyondental.pk", company:"Halcyon Dental Care", phone:"+92 333 9988776"}
+  ],
+  invoices: [
+    {id:1001, clientId:1, number:"INV-2026-001", issued:"2026-11-02", due:"2026-11-16", status:"paid", items:[{desc:"Website redesign — homepage", qty:1, rate:850}, {desc:"Responsive QA pass", qty:1, rate:250}]},
+    {id:1002, clientId:2, number:"INV-2026-002", issued:"2026-11-08", due:"2026-11-22", status:"paid", items:[{desc:"Product catalogue build", qty:1, rate:1200}]},
+    {id:1003, clientId:3, number:"INV-2026-003", issued:"2026-11-15", due:"2026-11-29", status:"late", items:[{desc:"Laravel admin dashboard", qty:1, rate:1600}, {desc:"REST API integration", qty:12, rate:45}]},
+    {id:1004, clientId:4, number:"INV-2026-004", issued:"2026-11-21", due:"2026-12-05", status:"due", items:[{desc:"Appointment booking module", qty:1, rate:980}]},
+    {id:1005, clientId:1, number:"INV-2026-005", issued:"2026-11-28", due:"2026-12-12", status:"due", items:[{desc:"Monthly maintenance retainer", qty:1, rate:400}, {desc:"Email template fixes", qty:3, rate:60}]}
+  ]
+});
+
+let db = JSON.parse(localStorage.getItem("ledger-demo") || "null") || seed();
+const save = () => localStorage.setItem("ledger-demo", JSON.stringify(db));
+const client = id => db.clients.find(c => c.id === id) || {name:"—"};
+const total = inv => inv.items.reduce((s,i) => s + i.qty * i.rate, 0);
+const statusOf = inv => {
+  if (inv.status === "paid") return "paid";
+  return new Date(inv.due) < today ? "late" : "due";
+};
+const badge = s => s === "paid" ? '<span class="badge b-paid">Paid</span>'
+              : s === "late" ? '<span class="badge b-late">Overdue</span>'
+              : '<span class="badge b-due">Unpaid</span>';
+
+function renderDashboard(){
+  const paid = db.invoices.filter(i => statusOf(i) === "paid").reduce((s,i) => s + total(i), 0);
+  const open = db.invoices.filter(i => statusOf(i) !== "paid").reduce((s,i) => s + total(i), 0);
+  const late = db.invoices.filter(i => statusOf(i) === "late").reduce((s,i) => s + total(i), 0);
+  const recent = [...db.invoices].sort((a,b) => b.issued.localeCompare(a.issued)).slice(0,5);
+  return `
+  <div class="stats">
+    <div class="stat"><div class="k">Collected</div><div class="v">${money(paid)}</div><div class="d">${db.invoices.filter(i=>statusOf(i)==="paid").length} invoices paid</div></div>
+    <div class="stat"><div class="k">Outstanding</div><div class="v">${money(open)}</div><div class="d">${db.invoices.filter(i=>statusOf(i)!=="paid").length} open invoices</div></div>
+    <div class="stat"><div class="k">Overdue</div><div class="v" style="color:#f08a8a">${money(late)}</div><div class="d">Past due date</div></div>
+    <div class="stat"><div class="k">Clients</div><div class="v">${db.clients.length}</div><div class="d">Active accounts</div></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><b>Recent invoices</b><button class="primary" data-go="invoices">View all</button></div>
+    <table><thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody>${recent.map(inv => `
+      <tr><td><a href="#" data-invoice="${inv.id}" style="color:#9dc0ff">${inv.number}</a></td>
+      <td>${client(inv.clientId).name}</td><td>${inv.issued}</td><td>${inv.due}</td>
+      <td>${badge(statusOf(inv))}</td><td style="text-align:right;font-weight:600">${money(total(inv))}</td></tr>`).join("")}
+    </tbody></table>
+  </div>`;
+}
+
+function renderInvoices(){
+  const rows = [...db.invoices].sort((a,b) => b.issued.localeCompare(a.issued));
+  return `
+  <div class="panel">
+    <div class="panel-head"><b>All invoices (${rows.length})</b><button class="primary" id="newInvoice">New invoice</button></div>
+    <table><thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th>Status</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+    <tbody>${rows.map(inv => `
+      <tr><td><a href="#" data-invoice="${inv.id}" style="color:#9dc0ff">${inv.number}</a></td>
+      <td>${client(inv.clientId).name}</td><td>${inv.issued}</td><td>${inv.due}</td>
+      <td>${badge(statusOf(inv))}</td><td style="text-align:right;font-weight:600">${money(total(inv))}</td>
+      <td style="text-align:right">${statusOf(inv) !== "paid" ? `<button class="pill" data-pay="${inv.id}">Mark paid</button>` : ""}</td></tr>`).join("")}
+    </tbody></table>
+  </div>`;
+}
+
+function renderClients(){
+  return `
+  <div class="row">
+    <div class="panel">
+      <div class="panel-head"><b>Clients (${db.clients.length})</b></div>
+      <table><thead><tr><th>Name</th><th>Company</th><th>Email</th><th style="text-align:right">Invoiced</th></tr></thead>
+      <tbody>${db.clients.map(c => {
+        const sum = db.invoices.filter(i => i.clientId === c.id).reduce((s,i) => s + total(i), 0);
+        return `<tr><td style="font-weight:500">${c.name}</td><td>${c.company}</td><td style="color:var(--muted)">${c.email}</td>
+        <td style="text-align:right">${money(sum)}</td></tr>`;
+      }).join("")}</tbody></table>
+    </div>
+    <div class="panel" style="padding:18px">
+      <b style="font-size:13.5px">Add a client</b>
+      <form id="clientForm" style="margin-top:6px">
+        <label>Name</label><input name="name" required placeholder="Ayesha Khan" />
+        <label>Company</label><input name="company" placeholder="Studio Nine" />
+        <label>Email</label><input name="email" type="email" required placeholder="hello@studionine.com" />
+        <label>Phone</label><input name="phone" placeholder="+92 300 0000000" />
+        <button class="btn" type="submit">Save client</button>
+      </form>
+    </div>
+  </div>`;
+}
+
+function renderInvoice(id){
+  const inv = db.invoices.find(i => i.id === id);
+  if (!inv) return `<div class="empty">Invoice not found.</div>`;
+  const c = client(inv.clientId);
+  return `
+  <div class="panel" style="padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap">
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase">Invoice</div>
+        <div style="font-size:20px;font-weight:650;margin-top:4px">${inv.number}</div>
+        <div style="color:var(--muted);margin-top:6px">Issued ${inv.issued} · Due ${inv.due}</div>
+      </div>
+      <div style="text-align:right">
+        ${badge(statusOf(inv))}
+        <div style="font-size:24px;font-weight:650;margin-top:10px">${money(total(inv))}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+      <div><div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">BILLED TO</div>
+        <div style="font-weight:600">${c.company || c.name}</div>
+        <div style="color:var(--muted);line-height:1.7">${c.name}<br>${c.email}<br>${c.phone || ""}</div></div>
+      <div><div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">FROM</div>
+        <div style="font-weight:600">Muhammad Maavia</div>
+        <div style="color:var(--muted);line-height:1.7">Web &amp; Laravel Developer<br>muhammadmaavia06@gmail.com</div></div>
+    </div>
+    <table><thead><tr><th>Description</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody>${inv.items.map(i => `<tr><td>${i.desc}</td><td style="text-align:right">${i.qty}</td>
+      <td style="text-align:right">${money(i.rate)}</td><td style="text-align:right;font-weight:600">${money(i.qty * i.rate)}</td></tr>`).join("")}</tbody></table>
+    <div class="total"><span>Subtotal</span><span>${money(total(inv))}</span></div>
+    <div class="total"><span>Tax (0%)</span><span>${money(0)}</span></div>
+    <div class="total" style="padding-top:10px"><span style="align-self:center">Total due</span><b>${money(total(inv))}</b></div>
+    <div style="margin-top:22px;display:flex;gap:10px">
+      <button class="pill" onclick="window.print()">Print / PDF</button>
+      ${statusOf(inv) !== "paid" ? `<button class="primary" data-pay="${inv.id}">Mark as paid</button>` : ""}
+      <button class="pill" data-go="invoices">Back to invoices</button>
+    </div>
+  </div>`;
+}
+
+function renderNewInvoice(){
+  const opts = db.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  return `
+  <div class="panel" style="padding:22px;max-width:720px">
+    <b style="font-size:13.5px">New invoice</b>
+    <form id="invoiceForm" style="margin-top:8px">
+      <div class="row">
+        <div><label>Client</label><select name="clientId">${opts}</select></div>
+        <div><label>Due date</label><input name="due" type="date" value="2026-12-18" /></div>
+      </div>
+      <label>Line items</label>
+      <div class="line-items" style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">
+        <div>Description</div><div>Qty</div><div>Rate</div><div></div></div>
+      <div id="items">
+        <div class="line-items"><input placeholder="Website development" class="i-desc" /><input type="number" min="1" value="1" class="i-qty" /><input type="number" min="0" step="0.01" value="500" class="i-rate" /><button type="button" class="pill remove">×</button></div>
+      </div>
+      <button type="button" class="pill" id="addItem">+ Add line</button>
+      <button class="btn" type="submit" style="margin-top:18px">Create invoice</button>
+    </form>
+  </div>`;
+}
+
+const titles = {
+  dashboard: ["Dashboard", "Overview of invoices, revenue and outstanding balances"],
+  invoices: ["Invoices", "Create, track and settle client invoices"],
+  clients: ["Clients", "Everyone you bill, with totals per account"],
+  new: ["New invoice", "Add line items, set a due date, save"],
+  invoice: ["Invoice", "Print-ready invoice detail"]
+};
+
+let current = "dashboard";
+function show(view, param){
+  current = view;
+  document.querySelectorAll(".nav").forEach(n => n.classList.toggle("active", n.dataset.view === view));
+  const t = titles[view] || titles.dashboard;
+  document.getElementById("pageTitle").textContent = t[0];
+  document.getElementById("pageSub").textContent = t[1];
+  const v = document.getElementById("view");
+  v.innerHTML = view === "dashboard" ? renderDashboard()
+    : view === "invoices" ? renderInvoices()
+    : view === "clients" ? renderClients()
+    : view === "new" ? renderNewInvoice()
+    : renderInvoice(param);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+document.getElementById("loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "grid";
+  document.getElementById("sideUser").textContent = "Signed in as admin";
+  show("dashboard");
+});
+
+document.getElementById("logout").addEventListener("click", () => {
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login").style.display = "flex";
+});
+
+document.addEventListener("click", e => {
+  const nav = e.target.closest(".nav");
+  if (nav){ e.preventDefault(); show(nav.dataset.view); return; }
+
+  const inv = e.target.closest("[data-invoice]");
+  if (inv){ e.preventDefault(); show("invoice", Number(inv.dataset.invoice)); return; }
+
+  const go = e.target.closest("[data-go]");
+  if (go){ e.preventDefault(); show(go.dataset.go); return; }
+
+  const pay = e.target.closest("[data-pay]");
+  if (pay){
+    const id = Number(pay.dataset.pay);
+    const item = db.invoices.find(i => i.id === id);
+    item.status = "paid"; save();
+    show(current === "invoice" ? "invoice" : "invoices", id);
+    return;
+  }
+
+  if (e.target.id === "newInvoice"){ show("new"); return; }
+  if (e.target.id === "addItem"){
+    const row = document.createElement("div");
+    row.className = "line-items";
+    row.innerHTML = '<input placeholder="Extra work" class="i-desc" /><input type="number" min="1" value="1" class="i-qty" /><input type="number" min="0" step="0.01" value="100" class="i-rate" /><button type="button" class="pill remove">×</button>';
+    document.getElementById("items").appendChild(row);
+    return;
+  }
+  if (e.target.classList.contains("remove")){
+    const rows = document.querySelectorAll("#items .line-items");
+    if (rows.length > 1) e.target.closest(".line-items").remove();
+    return;
+  }
+});
+
+document.addEventListener("submit", e => {
+  if (e.target.id === "clientForm"){
+    e.preventDefault();
+    const f = new FormData(e.target);
+    db.clients.push({
+      id: Date.now(), name: f.get("name"), company: f.get("company") || f.get("name"),
+      email: f.get("email"), phone: f.get("phone")
+    });
+    save(); show("clients");
+  }
+  if (e.target.id === "invoiceForm"){
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const rows = [...document.querySelectorAll("#items .line-items")];
+    const items = rows.map(r => ({
+      desc: r.querySelector(".i-desc").value || "Service",
+      qty: Number(r.querySelector(".i-qty").value) || 1,
+      rate: Number(r.querySelector(".i-rate").value) || 0
+    }));
+    const n = db.invoices.length + 1;
+    db.invoices.push({
+      id: Date.now(),
+      clientId: Number(f.get("clientId")),
+      number: "INV-2026-" + String(n).padStart(3, "0"),
+      issued: "2026-12-04",
+      due: f.get("due") || "2026-12-18",
+      status: "due",
+      items
+    });
+    save(); show("invoices");
+  }
+});
+</script>
+</body>
+</html>
