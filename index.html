@@ -328,6 +328,14 @@ document.getElementById("loginForm").addEventListener("submit", e => {
   show("dashboard");
 });
 
+// one-click demo: open with ?demo to skip the sign-in screen
+if (new URLSearchParams(location.search).has("demo")) {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "grid";
+  document.getElementById("sideUser").textContent = "Signed in as admin";
+  show("dashboard");
+}
+
 document.getElementById("logout").addEventListener("click", () => {
   document.getElementById("app").style.display = "none";
   document.getElementById("login").style.display = "flex";
