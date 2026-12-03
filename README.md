@@ -2,35 +2,45 @@
 
 A client and invoice management app: clients, invoices with line items, payment status, totals and a print-ready invoice view.
 
-This repository hosts the **live UI preview** (GitHub Pages) of the app, so the interface can be clicked through without running PHP.
+**Live UI preview:** https://muhammadmaavia06-cyber.github.io/ledger-invoice-manager/?demo
 
-## What it shows
+The preview is the front end of the app, running as a static page so the interface can be clicked through without a PHP host. The Laravel source that powers it in production is in [`laravel/`](laravel).
 
-- Sign-in screen with the app shell (sidebar, top bar, account menu)
-- Dashboard: collected, outstanding and overdue totals plus recent invoices
+## Live preview features
+
+- Sign-in screen and app shell (sidebar, top bar, account menu)
+- Dashboard: collected, outstanding and overdue totals, recent invoices
 - Invoices: full list, status badges (paid, unpaid, overdue), mark as paid
-- Clients: list with total invoiced per client, and an add-client form
-- Invoice detail: billed-to / from blocks, line items, subtotal and total, print to PDF
+- Clients: list with total invoiced per client, add-client form
+- Invoice detail: billed-to / from blocks, line items, subtotal, print to PDF
 
-## Planned Laravel implementation
+Demo credentials: `admin@ledger.test` / `password`. Data is stored in the browser only.
 
-The production version is a Laravel 11 application:
+## Laravel application (`laravel/`)
 
-| Layer | Choice |
+| Layer | Implementation |
 | --- | --- |
-| Auth | Laravel Breeze (session auth) plus Sanctum tokens for the API |
-| Data | MySQL, migrations and seeders |
-| Models | `Client`, `Invoice`, `InvoiceItem` with Eloquent relationships |
-| Access | Policies so a user only sees their own clients and invoices |
-| API | `/api/clients`, `/api/invoices` as JSON resources |
-| Views | Blade components with Tailwind CSS |
-| Output | Invoice PDF export and print stylesheet |
+| Framework | Laravel 11, PHP 8.2+ |
+| Auth | Laravel Breeze (session) and Sanctum tokens for the API |
+| Data | MySQL, migrations for `clients`, `invoices`, `invoice_items` |
+| Models | `Client`, `Invoice`, `InvoiceItem` with Eloquent relationships and a `recalculateTotal()` helper |
+| Controllers | `DashboardController`, `InvoiceController` (index, store, show, markPaid), `ClientController` |
+| Validation | Request validation with ownership checks (`Rule::exists(...)->where('user_id', ...)`) |
+| Transactions | Invoice and line items created inside `DB::transaction` |
+| API | `/api/clients`, `/api/invoices`, `/api/invoices/{id}` behind `auth:sanctum` |
 
-## Demo credentials
+### Running it locally
 
-`admin@ledger.test` / `password` — the sign-in form is pre-filled.
+```bash
+cd laravel
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan serve
+```
 
-Data in this preview is stored in the browser only.
+The Laravel app is not deployed publicly here: it needs a PHP host with MySQL. The UI preview above runs without one.
 
 ## Built by
 
